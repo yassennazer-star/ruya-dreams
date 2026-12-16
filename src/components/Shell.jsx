@@ -100,7 +100,8 @@ export default function Shell() {
           <div className="mt-auto pt-4">
             <p className="text-[11px] leading-relaxed text-white/30">{LEGAL_NOTE}</p>
           </div>
-            </div>
+
+          
   <button onClick={() => { if (confirm("هل أنت متأكد؟ سيتم حذف حسابك وكل أحلامك نهائياً")) { localStorage.clear(); sessionStorage.clear(); alert("تم إرسال طلب حذف الحساب. سيتم حذف بياناتك خلال 30 يوم."); window.location.href = "mailto:support@dreams-app.com?subject=طلب حذف الحساب"; } }} className="mt-4 w-full rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-[12px] font-bold text-red-300">🗑️ حذف الحساب نهائياً</button>
 </aside>
         </aside>
