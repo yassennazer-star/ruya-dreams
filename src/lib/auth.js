@@ -70,7 +70,7 @@ function showModal() {
     document.body.appendChild(wrap)
     const $ = (id) => wrap.querySelector(id)
     const close = (val) => { wrap.remove(); resolve(val) }
-    $("#r-close").onclick = () => close(null
+    $("#r-close").onclick = () => close(null)
                                           $("#r-google").onclick = async () => {
       $("#r-err").textContent = ""
       $("#r-google").disabled = true
