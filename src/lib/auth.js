@@ -19,6 +19,7 @@ try {
 
 let fb = null
 let token = null
+let initPromise = null
 
 function notify(user) {
   for (const fn of listeners) {
@@ -33,23 +34,28 @@ function setUser(u) {
   notify(currentUser)
 }
 
-async function init() {
-  if (fb) return fb
-  const appMod = await import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js")
-  const authMod = await import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
-  const app = appMod.initializeApp(CONFIG)
-  const auth = authMod.getAuth(app)
-  fb = { auth, ...authMod }
-  authMod.onAuthStateChanged(auth, async (u) => {
-    if (u) {
-      token = await u.getIdToken().catch(() => null)
-      setUser({ id: u.uid, email: u.email, displayName: u.displayName || u.email, avatarUrl: u.photoURL || null })
-    } else {
-      token = null
-      setUser(null)
-       }
-  })
-  return fb
+function init() {
+  if (fb) return Promise.resolve(fb)
+  if (initPromise) return initPromise
+  initPromise = (async () => {
+    const appMod = await import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js")
+    const authMod = await import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+    const app = appMod.initializeApp(CONFIG)
+    const auth = authMod.getAuth(app)
+    fb = { auth, ...authMod }
+    authMod.onAuthStateChanged(auth, async (u) => {
+      if (u) {
+        token = await u.getIdToken().catch(() => null)
+        setUser({ id: u.uid, email: u.email, displayName: u.displayName || u.email, avatarUrl: u.photoURL || null })
+      } else {
+        token = null
+        setUser(null)
+      }
+    })
+    await authMod.getRedirectResult(auth).catch((err) => console.error("[auth] redirect", err))
+    return fb
+  })()
+  return initPromise
 }
 
 init().catch((err) => console.error("[auth] init", err))
@@ -71,14 +77,16 @@ function showModal() {
     const $ = (id) => wrap.querySelector(id)
     const close = (val) => { wrap.remove(); resolve(val) }
     $("#r-close").onclick = () => close(null)
-                                          $("#r-google").onclick = async () => {
+    $("#r-google").onclick = async () => {
       $("#r-err").textContent = ""
       $("#r-google").disabled = true
       try {
         const { auth, GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await init()
         const provider = new GoogleAuthProvider()
         try {
-          await signInWithPopup(auth, provider)
+          const result = await signInWithPopup(auth, provider)
+          const u = result.user
+          setUser({ id: u.uid, email: u.email, displayName: u.displayName || u.email, avatarUrl: u.photoURL || null })
         } catch (err) {
           if (String(err.code).includes("popup")) {
             await signInWithRedirect(auth, provider)
@@ -89,7 +97,7 @@ function showModal() {
         close(currentUser)
       } catch (err) {
         console.error("[auth]", err)
-        $("#r-err").textContent = "ما زبط الدخول، جرّب مرة تانية"
+        $("#r-err").textContent = err.code || err.message || "ما زبط الدخول، جرّب مرة تانية"
         $("#r-google").disabled = false
       }
     }
@@ -124,4 +132,4 @@ export const auth = {
 
 export function adoptSession(user) {
   setUser(user)
-}
+      }
