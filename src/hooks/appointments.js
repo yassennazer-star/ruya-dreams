@@ -28,6 +28,7 @@ export async function createAppointment({
 
   const id = makeAppointmentId()
   const row = {
+    id,
     userId: userId || '',
     dreamer: (dreamer || '').trim(),
     dreamText: (dreamText || '').trim(),
@@ -52,14 +53,9 @@ export async function createAppointment({
     dreamId: dreamId || '',
   }
 
-  await db.insertShared(APPOINTMENTS, row, id, {
-    groupId: GROUP,
-    visibleTo: 'creator-and-admin',
-    writableBy: 'members',
-    writableFields: ['status', 'messages', 'summary', 'startedAt', 'closedAt', 'refundStatus', 'paymentStatus', 'type', 'enteredBy'],
-  })
+  await db.insertShared(APPOINTMENTS, row)
 
-  return { id, ...row }
+  return { ...row }
 }
 
 /** يدخل المفسر الغرفة: waiting → in_progress ويبدأ عدّاد المكالمة. */
@@ -94,13 +90,6 @@ export async function sendRoomMessage(appt, from, text) {
   return msg
 }
 
-/**
- * إلغاء الموعد — لا يُحذف:
- *  • قبل دخول المفسر        → استرجاع ١٠٠٪
- *  • بعد الدخول بأقل من دقيقتين → استرجاع ٥٠٪
- *  • بعد ذلك                → لا استرجاع
- * المبلغ المسجَّل هنا هو التزام على المفسر بإعادة التحويل (لا يوجد رصيد داخل التطبيق).
- */
 export async function cancelAppointment(appt) {
   let percent = 0
   if (appt.status === 'waiting') percent = 100
@@ -130,7 +119,6 @@ export async function cancelAppointment(appt) {
   return { percent, refundAmount }
 }
 
-/** يغلق المفسر الموعد ويكتب الملخص — المبلغ يصبح مكتملاً. */
 export async function closeAppointment(appt, summary, byName) {
   const clean = String(summary || '').trim()
   await db.updateShared(
@@ -146,12 +134,10 @@ export async function closeAppointment(appt, summary, byName) {
   )
 }
 
-/** يحوّل المستخدم موعده من مكالمة إلى رسالة مكتوبة. */
 export async function switchToMessage(appt) {
   await db.updateShared(APPOINTMENTS, appt.id, { type: 'message' }, { groupId: GROUP })
 }
 
-/** يؤكد المفسر استلام الدفع النقدي/التحويل لهذا الموعد. */
 export async function confirmAppointmentPayment(appt) {
   await db.updateShared(
     APPOINTMENTS,
@@ -161,7 +147,6 @@ export async function confirmAppointmentPayment(appt) {
   )
 }
 
-/** يعطي المفسر إشارة «تم إرجاع المبلغ» بعد التحويل. */
 export async function markRefunded(appt) {
   await db.updateShared(APPOINTMENTS, appt.id, { refundStatus: 'done' }, { groupId: GROUP })
 }
