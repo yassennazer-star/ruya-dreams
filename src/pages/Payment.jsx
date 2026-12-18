@@ -62,7 +62,6 @@ export default function Payment() {
 
   const pkg = findPackage(pkgSku) || PACKAGES[0]
 
-  // هل هذه نسخة المتجر (Google Play) التي تستطيع البيع داخلها؟
   useEffect(() => {
     let alive = true
     ;(async () => {
@@ -79,9 +78,7 @@ export default function Payment() {
           try {
             const prices = await payments.storePrices()
             if (alive) setStorePrices(prices || {})
-          } catch {
-            /* الأسعار المحلية غير متاحة — نعرض السعر المرجعي */
-          }
+          } catch {}
         }
       } catch {
         if (alive) setStore({ checked: true, available: false, platform: null, reason: 'lookup' })
@@ -95,28 +92,24 @@ export default function Payment() {
   async function recordDream(paymentStatus) {
     if (!draft) return
     const current = auth.getCurrentUser() || user
-    await db.insertShared(
-      DREAMS,
-      {
-        text: draft.text.trim(),
-        marital: draft.marital || '',
-        kind: 'expert',
-        status: 'awaiting',
-        interpretation: '',
-        userId: current?.id || '',
-        dreamer: name.trim(),
-        paidSku: pkg.id,
-        packageName: pkg.name,
-        amountTry: pkg.price_tr,
-        amountUsd: pkg.price_usd,
-        payment: 'google_play',
-        paymentStatus,
-        paidAt: new Date().toISOString(),
-        submittedAt: new Date().toISOString(),
-      },
-      requestId.current,
-      { groupId: GROUP, visibleTo: 'creator-and-admin' },
-    )
+    await db.insertShared(DREAMS, {
+      id: requestId.current,
+      text: draft.text.trim(),
+      marital: draft.marital || '',
+      kind: 'expert',
+      status: 'awaiting',
+      interpretation: '',
+      userId: current?.id || '',
+      dreamer: name.trim(),
+      paidSku: pkg.id,
+      packageName: pkg.name,
+      amountTry: pkg.price_tr,
+      amountUsd: pkg.price_usd,
+      payment: 'google_play',
+      paymentStatus,
+      paidAt: new Date().toISOString(),
+      submittedAt: new Date().toISOString(),
+    })
   }
 
   async function payWithStore() {
@@ -126,8 +119,6 @@ export default function Payment() {
     setSent('')
     try {
       patchDraft({ pkg: pkg.id, name: name.trim() })
-
-      // الشراء يُربط بالحساب: نسجّل الدخول أولاً إن لم يكن مسجّلاً
       if (!(auth.getCurrentUser() || user)) {
         const signed = await auth.signIn()
         if (!signed) {
@@ -135,7 +126,6 @@ export default function Payment() {
           return
         }
       }
-
       await payments.checkout({
         sku: pkg.id,
         name: pkg.name,
@@ -143,29 +133,25 @@ export default function Payment() {
         currency: 'USD',
         metadata: { kind: 'expert-dream', dreamSku: pkg.id },
       })
-
-      // الشراء انتهى من نافذة المتجر — نتحقق من السجل ثم نحفظ الحلم
       let verified = false
       try {
         verified = await payments.hasPurchased(pkg.id)
       } catch {
         verified = false
       }
-
       try {
         await recordDream(verified ? 'confirmed' : 'verifying')
         setSent(verified ? 'confirmed' : 'verifying')
       } catch (e) {
-        setOrderError(e?.say || 'تم الدفع لكن تعذّر حفظ حلمك في السجل. حاول مرة أخرى.')
+        setOrderError('الخطأ: ' + (e?.message || e?.code || e?.say || JSON.stringify(e)))
       }
     } catch (e) {
       const code = e?.code || ''
       if (code === 'STORE_CANCELLED') {
-        // أغلق المستخدم نافذة المتجر — لا رسالة خطأ
       } else if (STORE_ERRORS[code] !== undefined) {
         setOrderError(STORE_ERRORS[code])
       } else {
-        setOrderError('تعذّر إتمام الشراء. حاول مرة أخرى.')
+        setOrderError('الخطأ: ' + (e?.message || e?.code || e?.say || JSON.stringify(e)))
       }
     } finally {
       setBusy(false)
@@ -196,7 +182,6 @@ export default function Payment() {
     setBusy(true)
     setOrderError('')
     try {
-      // الحجز مربوط بالحساب حتى يجد صاحبه موعده على أي جهاز
       let current = auth.getCurrentUser() || user
       if (!current) {
         current = await auth.signIn()
@@ -218,7 +203,7 @@ export default function Payment() {
       patchDraft({ pkg: kind, name: name.trim() })
       navigate(`/live-chat/${appt.id}`)
     } catch (e) {
-      setOrderError(e?.say || 'تعذّر فتح غرفة الموعد الآن. حاول مرة أخرى.')
+      setOrderError('الخطأ: ' + (e?.message || e?.code || e?.say || JSON.stringify(e)))
       setBusy(false)
     }
   }
@@ -267,7 +252,6 @@ export default function Payment() {
         </p>
       </header>
 
-      {/* الباقة */}
       <section className="card p-4 md:p-5 fade-up" style={{ animationDelay: '60ms' }}>
         <p className="text-xs text-white/50 mb-2.5">الباقة</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -313,7 +297,6 @@ export default function Payment() {
         </div>
       </section>
 
-      {/* الاسم والملخّص */}
       <section className="card p-4 md:p-5 fade-up" style={{ animationDelay: '100ms' }}>
         <label className="block text-xs text-white/50 mb-2">اسمك (يظهر للمفسر)</label>
         <input
@@ -330,7 +313,6 @@ export default function Payment() {
         </div>
       </section>
 
-      {/* الدفع عبر Google Play */}
       <section
         className="card p-4 md:p-5 fade-up border-emerald-300/25"
         style={{ animationDelay: '150ms' }}
@@ -362,7 +344,6 @@ export default function Payment() {
               الدفع يتم داخل متجر Google Play بأمان، ويفسّر المفسر حلمك خلال ٢٤ ساعة من تأكيد
               الشراء ويصلك إشعار لحظة جهوزه.
             </p>
-
             <button
               onClick={restorePurchases}
               disabled={restoring}
@@ -413,7 +394,6 @@ export default function Payment() {
         )}
       </section>
 
-      {/* الخدمات المباشرة — الأسعار يحددها صاحب التطبيق */}
       {(pricing.callEnabled || pricing.messageEnabled) && (
         <section className="card p-4 md:p-5 fade-up" style={{ animationDelay: '200ms' }}>
           <div className="flex items-center gap-2 text-[11px] text-primary/85">
