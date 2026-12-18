@@ -1,11 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronLeft, Loader2, Sparkles } from 'lucide-react'
+import { BookOpen, ChevronLeft, Loader2, Sparkles, Trash2 } from 'lucide-react'
 import { useLiveShared } from '../lib/useLive'
+import { auth } from '../lib/auth'
 import { POSTS, LEGAL_NOTE } from '../constants'
 
 export default function Blog() {
   const { data, loading } = useLiveShared(POSTS, { order: '-createdAt' })
+  const [deleting, setDeleting] = useState(false)
 
   const posts = useMemo(
     () =>
@@ -14,6 +16,23 @@ export default function Blog() {
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))),
     [data],
   )
+
+  async function deleteAccount() {
+    if (!auth.isAuthenticated()) {
+      await auth.signIn()
+      return
+    }
+    if (!window.confirm('متأكد؟ رح ينحذف حسابك نهائياً وما في تراجع.')) return
+    setDeleting(true)
+    try {
+      await auth.deleteAccount()
+      alert('تم حذف حسابك نهائياً.')
+    } catch (e) {
+      alert(e?.message || 'تعذّر حذف الحساب، جرّب مرة تانية.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -79,6 +98,17 @@ export default function Blog() {
       )}
 
       <p className="text-[11px] leading-relaxed text-white/28 text-center">{LEGAL_NOTE}</p>
+
+      <div className="pt-2 pb-4 text-center">
+        <button
+          onClick={deleteAccount}
+          disabled={deleting}
+          className="inline-flex items-center gap-1.5 text-[12px] text-red-300/80 border border-red-300/25 rounded-full px-4 min-h-[40px] disabled:opacity-60"
+        >
+          {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+          حذف الحساب نهائياً
+        </button>
+      </div>
     </div>
   )
 }
