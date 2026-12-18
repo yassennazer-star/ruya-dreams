@@ -1,14 +1,10 @@
 // Auth helper, Google sign-in via Firebase. No passwords.
-// Interface: signIn, signOut, getCurrentUser, isAuthenticated,
-// onAuthChange, isAppOwner, getToken.
-
 const CONFIG = {
   apiKey: "AIzaSyCoE-h12h0yVdkPN8k_dOuDXkYRqirYt4M",
   authDomain: "drem-dd638.firebaseapp.com",
   projectId: "drem-dd638",
 }
 const OWNER_EMAILS = ["yassennazer@gmail.com"]
-
 const USER_KEY = "__ruya_auth_user"
 const listeners = new Set()
 let currentUser = null
@@ -16,7 +12,6 @@ try {
   const raw = localStorage.getItem(USER_KEY)
   currentUser = raw ? JSON.parse(raw) : null
 } catch { currentUser = null }
-
 let fb = null
 let token = null
 let initPromise = null
@@ -26,14 +21,12 @@ function notify(user) {
     try { fn(user) } catch (err) { console.error("[auth]", err) }
   }
 }
-
 function setUser(u) {
   currentUser = u
   if (u) localStorage.setItem(USER_KEY, JSON.stringify(u))
   else localStorage.removeItem(USER_KEY)
   notify(currentUser)
 }
-
 function init() {
   if (fb) return Promise.resolve(fb)
   if (initPromise) return initPromise
@@ -57,7 +50,6 @@ function init() {
   })()
   return initPromise
 }
-
 init().catch((err) => console.error("[auth] init", err))
 
 function showModal() {
@@ -117,6 +109,20 @@ export const auth = {
     token = null
     setUser(null)
   },
+  async deleteAccount() {
+    const { auth, deleteUser, GoogleAuthProvider, reauthenticateWithPopup } = await init()
+    if (!auth.currentUser) throw new Error("سجّل دخولك أولاً")
+    try {
+      await deleteUser(auth.currentUser)
+    } catch (err) {
+      if (String(err.code).includes("requires-recent-login")) {
+        await reauthenticateWithPopup(auth.currentUser, new GoogleAuthProvider())
+        await deleteUser(auth.currentUser)
+      } else throw err
+    }
+    token = null
+    setUser(null)
+  },
   getCurrentUser() { return currentUser },
   isAuthenticated() { return !!currentUser },
   onAuthChange(callback) {
@@ -132,4 +138,4 @@ export const auth = {
 
 export function adoptSession(user) {
   setUser(user)
-      }
+  }
