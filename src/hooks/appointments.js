@@ -1,16 +1,10 @@
 import { db } from '../lib/db'
-import { APPOINTMENTS, GROUP, REFUND_WINDOW_MINUTES } from '../constants'
-
-/**
- * أدوات غرفة الموعد المباشر — كل شيء في مجموعة `appointments` المشتركة.
- * الموعد لا يُحذف أبداً: تُغيَّر حالته فقط (cancelled / refunded / closed).
- */
+import { APPOINTMENTS, EARNINGS, GROUP, REFUND_WINDOW_MINUTES } from '../constants'
 
 export function makeAppointmentId() {
   return 'apt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 }
 
-/** ينشئ موعداً جديداً بحالة waiting ويضع رقمه وموقعه في الطابور. */
 export async function createAppointment({
   userId,
   dreamer,
@@ -54,11 +48,9 @@ export async function createAppointment({
   }
 
   await db.insertShared(APPOINTMENTS, row)
-
   return { ...row }
 }
 
-/** يدخل المفسر الغرفة: waiting → in_progress ويبدأ عدّاد المكالمة. */
 export async function enterRoom(appt, byName) {
   const at = new Date().toISOString()
   await db.updateShared(
@@ -70,7 +62,6 @@ export async function enterRoom(appt, byName) {
   return at
 }
 
-/** يرسل رسالة في الغرفة (شات كتابي داخل الموعد). */
 export async function sendRoomMessage(appt, from, text) {
   const clean = String(text || '').trim()
   if (!clean) return null
@@ -139,6 +130,16 @@ export async function switchToMessage(appt) {
 }
 
 export async function confirmAppointmentPayment(appt) {
+  if (appt.paymentStatus === 'paid') return
+  await db.insertShared(EARNINGS, {
+    type: 'iban',
+    amount: Math.round((Number(appt.price) || 0) * 0.95 * 100) / 100,
+    currency: 'USD',
+    dreamer: appt.dreamer || 'حالم',
+    appointmentId: appt.id,
+    note: 'موعد مباشر #' + (appt.number || ''),
+    at: new Date().toISOString(),
+  })
   await db.updateShared(
     APPOINTMENTS,
     appt.id,
