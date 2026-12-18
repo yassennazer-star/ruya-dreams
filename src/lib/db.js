@@ -35,8 +35,8 @@ async function select(collection, filters = {}, options = {}) {
   q = applyFilters(q, filters)
   const order = options.order || options.orderBy
   if (order) {
-    const field = typeof order === 'string' ? order : order.field || order.column
-    const asc = typeof order === 'string' ? true : order.ascending !== false && order.direction !== 'desc'
+    const field = typeof order === 'string' ? order.replace(/^[-+]/, '') : order.field || order.column
+    const asc = typeof order === 'string' ? !order.startsWith('-') : order.ascending !== false && order.direction !== 'desc'
     if (field === 'createdAt' || field === 'created_at') q = q.order('created_at', { ascending: asc })
     else if (field) q = q.order(`data->>${field}`, { ascending: asc })
   } else q = q.order('created_at', { ascending: false })
