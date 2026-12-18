@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.nazeryassen.dreams2",
+    "sha256_cert_fingerprints": ["12:37:31:F0:36:D2:64:C4:B1:EB:BD:4E:FA:6A:E0:45:E1:61:52:0B:F8:F9:71:37:2B:8F:A5:47:A4:4A:5B:9C"]
+  }
+}]
