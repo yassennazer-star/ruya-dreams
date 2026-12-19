@@ -74,7 +74,12 @@ async function update(collection, id, patch = {}) {
   return row(data)
 }
 
-async function upsert(collection, data = {}, options = {}) {
+async function upsert(collection, data = {}, idOrOptions = {}, maybeOptions = {}) {
+  let options = idOrOptions
+  if (typeof idOrOptions === 'string' || typeof idOrOptions === 'number') {
+    data = { ...data, id: String(idOrOptions) }
+    options = maybeOptions
+  }
   if (data.id && await get(collection, data.id)) return update(collection, data.id, data)
   return insert(collection, data, options)
 }
