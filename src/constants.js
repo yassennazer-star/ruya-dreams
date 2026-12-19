@@ -19,9 +19,8 @@ export const HERO_IMG =
 export const EXPERT_NAME = 'نذير ياسين'
 
 // ── التقييم ──
-// معرّف حزمة التطبيق على Google Play (مثال: com.ruya.dreams).
-// إن كان فارغاً يفتح زر التقييم نتيجة البحث في Google Play.
-export const PLAY_STORE_PACKAGE = 'com.nazeryassen.dreamai2'
+// معرّف حزمة التطبيق على Google Play.
+export const PLAY_STORE_PACKAGE = 'com.nazeryassen.dreams2'
 
 export function playStoreUrl(query = 'تفسير الأحلام') {
   return PLAY_STORE_PACKAGE
@@ -139,15 +138,11 @@ export const AD_BANNER_PLACEMENT = 'wait-15s'
 export const AD_INTERSTITIAL_PLACEMENT = 'free-result'
 export const AD_WAIT_SECONDS = 15
 
-// ── معرّفات AdMob ──
-// هذه معرّفات جوجل التجريبية، تُستبدل بمعرّفاتك الحقيقية مرة واحدة عبر بطاقة
-// «إضافة الإعلانات» التي تُفتح لك في المحادثة (أو من App tab → App stores).
-// المعرّفات الحقيقية لا تُحفظ في الكود — الكود هنا مرجع للمعرّفات الحالية فقط.
+// ── معرّفات AdMob الحقيقية ──
 export const ADMOB_IDS = {
-  appId: 'ca-app-pub-3940256099942544~3347511713',
-  interstitialId: 'ca-app-pub-3940256099942544/1033173712',
-  rewardedId: 'ca-app-pub-3940256099942544/5224354917',
-  isTest: true,
+  appId: 'ca-app-pub-1283478463633147~6568832526',
+  rewardedId: 'ca-app-pub-1283478463633147/9490509336',
+  isTest: false,
 }
 
 // قيمة تقديرية للمشاهدة الواحدة بالدولار (تُعدّل بحسب أرباحك الحقيقية من AdMob)
