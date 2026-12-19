@@ -52,7 +52,12 @@ async function get(collection, id) {
   return row(data)
 }
 
-async function insert(collection, data = {}, options = {}) {
+async function insert(collection, data = {}, idOrOptions = {}, maybeOptions = {}) {
+  let options = idOrOptions
+  if (typeof idOrOptions === 'string' || typeof idOrOptions === 'number') {
+    data = { ...data, id: String(idOrOptions) }
+    options = maybeOptions
+  }
   const id = String(data.id || uid())
   const now = new Date().toISOString()
   const payload = { ...data, id, createdAt: data.createdAt || now }
