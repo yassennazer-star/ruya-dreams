@@ -21,7 +21,7 @@ export const EXPERT_NAME = 'نذير ياسين'
 // ── التقييم ──
 // معرّف حزمة التطبيق على Google Play (مثال: com.ruya.dreams).
 // إن كان فارغاً يفتح زر التقييم نتيجة البحث في Google Play.
-export const PLAY_STORE_PACKAGE = 'com.maim.yaseen.dreams2'
+export const PLAY_STORE_PACKAGE = 'com.nazeryassen.dreamai2'
 
 export function playStoreUrl(query = 'تفسير الأحلام') {
   return PLAY_STORE_PACKAGE
