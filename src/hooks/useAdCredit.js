@@ -3,6 +3,11 @@
 // يُحذف الرصيد من المخزن قبل بدء التفسير، فلا يمكن استخدامه مرتين
 // ولا نقله إلى حلم آخر.
 
+// وضع الاختبار: للنسخة التجريبية على GitHub / PWABuilder
+// true = التفسير يفتح بدون إعلان - للمختبرين
+// false = التفسير يحتاج إعلان - للنسخة الرسمية على Play
+const IS_TEST_VERSION = true;
+
 const CREDIT_KEY = 'ruya_ad_credit_v1'
 const SPENT_KEY = 'ruya_ad_spent_v1'
 
@@ -87,6 +92,9 @@ export function issueAdCredit(dreamText) {
  * يعيد true فقط إذا كانت هناك مشاهدة صالحة وغير مستعملة.
  */
 export function consumeAdCredit(dreamText) {
+  // بالنسخة التجريبية: افتح التفسير دغري بدون إعلان
+  if (IS_TEST_VERSION) return true
+
   const credit = readCredit()
   if (!credit) return false
 
@@ -104,6 +112,8 @@ export function consumeAdCredit(dreamText) {
 
 /** هل توجد مشاهدة صالحة لهذا الحلم الآن؟ (للعرض فقط) */
 export function hasAdCredit(dreamText) {
+  // بالنسخة التجريبية: اعتبر انو في رصيد دائماً
+  if (IS_TEST_VERSION) return true
   const credit = readCredit()
   if (!credit) return false
   return credit.fp === dreamFingerprint(dreamText) && !readSpent().includes(credit.id)
