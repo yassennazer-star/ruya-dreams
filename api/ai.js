@@ -1,26 +1,45 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
-  const key = process.env.GEMINI_API_KEY
-  if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY missing' })
-  const { prompt, system, messages, json } = req.body || {}
-  const contents = []
-  if (Array.isArray(messages)) {
-    for (const m of messages) contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '') }] })
-  } else {
-    contents.push({ role: 'user', parts: [{ text: String(prompt || '') }] })
+
+  const { prompt, messages } = req.body || {}
+  let textInput = String(prompt || '')
+  if (Array.isArray(messages) && messages.length) {
+    textInput = messages.map(m => String(m.content || '')).join(' ')
   }
-  const body = { contents }
-  if (system) body.systemInstruction = { parts: [{ text: String(system) }] }
-  if (json) body.generationConfig = { responseMimeType: 'application/json' }
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
-  })
-  const data = await r.json().catch(() => ({}))
-  if (!r.ok) return res.status(r.status).json({ error: data?.error?.message || 'Gemini error' })
-  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
-  let parsed = null
-  if (json) { try { parsed = JSON.parse(text) } catch {} }
-  return res.status(200).json({ text, images: [], json: parsed })
+
+  const library = {
+    "مطر": "المطر في الحلم رزق وخير وفرج قريب، وبشارة بانتهاء الهم.",
+    "سمك": "السمك رزق واسع ومال حلال، وإذا كان كبيراً فهي فرصة كبيرة قادمة.",
+    "سفر": "السفر تغيير جديد في حياتك، وبداية مرحلة أفضل من التي قبلها.",
+    "ذهب": "الذهب فرح ورزق، وقد يدل على مناسبة سعيدة قريبة.",
+    "موت": "الموت في الحلم طول عمر وتوبة وبداية جديدة، وليس شراً كما يظن البعض.",
+    "زواج": "الزواج بشارة خير واستقرار وفرح قادم.",
+    "بكاء": "البكاء فرج بعد ضيق، وراحة بعد تعب.",
+    "بيت": "البيت الجديد حياة جديدة واستقرار وراحة بال.",
+    "سيارة": "السيارة تقدم في حياتك وتحقيق هدف كنت تسعى له.",
+    "ثعبان": "الثعبان عدو أو حسد، انتبه لمن حولك وحصّن نفسك بالذكر.",
+    "قطة": "القطة قد تدل على امرأة ماكرة أو حسد، انتبه.",
+    "كلب": "الكلب صديق وفي، وإذا كان شرساً فهو عدو.",
+    "بحر": "البحر رزق واسع ودنيا كبيرة، وإذا كان هائجاً فهو هم.",
+    "طيران": "الطيران طموح عالي وتحقيق أمنية كنت تحلم بها.",
+    "طفل": "الطفل بشارة خير وفرح ورزق جديد.",
+    "مال": "المال رزق قادم، وإذا ضاع فانتبه لمصاريفك.",
+    "نار": "النار فتنة أو غضب، حاول تهدئة الأمور.",
+    "شعر": "الشعر الطويل عمر مديد وصحة، وقص الشعر تغيير.",
+    "أفعى": "الأفعى عدو خفي، احذر من المقربين.",
+    "حمل": "الحمل بشارة خير ورزق وبداية جديدة.",
+    "صلاة": "الصلاة طمأنينة واستجابة دعاء وفرج قريب.",
+    "مدرسة": "المدرسة علم ونجاح ومرحلة جديدة في حياتك."
+  }
+
+  let result = null
+  for (let key in library) {
+    if (textInput.includes(key)) { result = library[key]; break }
+  }
+
+  if (!result) {
+    result = "حلمك يحمل بشارة خير إن شاء الله. حاول تتذكر تفاصيل أكثر واكتبها، فكل تفصيلة لها معنى. استبشر خيراً، فالرؤيا الصالحة من الله."
+  }
+
+  return res.status(200).json({ text: result, images: [], json: null })
 }
