@@ -34,11 +34,10 @@ const todayKey = () => new Date().toISOString().slice(0, 10)
 // نص البوابة: لا تفسير قبل مشاهدة إعلان كامل
 const GATE_MSG = 'شاهد إعلان قصير لتتمكن من تفسير حلمك'
 
-/**
- * مسار التفسير الآلي:
- *   إعلان مكافأة كامل ← رصيد مشاهدة واحد ← تفسير واحد مفصّل.
- * لا يُفسَّر أي حلم قبل تأكيد انتهاء الإعلان، وكل تفسير يحتاج مشاهدة جديدة.
- */
+// وضع الاختبار: true = التفسير مجاني بدون إعلان - للمختبرين
+// false = التفسير يحتاج إعلان - للنسخة الرسمية على Play
+const IS_TEST_VERSION = true;
+
 export default function Watch() {
   const navigate = useNavigate()
   const { user } = useSession()
@@ -63,6 +62,11 @@ export default function Watch() {
     ;(async () => {
       if (!auth.isAuthenticated()) {
         if (alive) setPhase('need-signin')
+        return
+      }
+      // بالنسخة التجريبية: تجاهل فحص الإعلانات وافتح دغري
+      if (IS_TEST_VERSION) {
+        if (alive) setPhase('ready')
         return
       }
       let status = null
@@ -181,6 +185,14 @@ export default function Watch() {
   /** يشغّل إعلان المكافأة، ولا يفسّر إلا إذا وصل للنهاية فعلاً. */
   async function watchAd() {
     if (!draft || adPlaying || phase === 'thinking') return
+
+    // بالنسخة التجريبية: فسّر دغري بدون إعلان
+    if (IS_TEST_VERSION) {
+      issueAdCredit(draft.text)
+      interpret()
+      return
+    }
+
     setAdPlaying(true)
     setError('')
     let reward = null
@@ -253,11 +265,13 @@ export default function Watch() {
 
       <header className="fade-up">
         <h2 className="font-display text-2xl md:text-3xl text-white/95">
-          {thinking ? 'جارٍ تفسير حلمك…' : 'خطوة واحدة قبل التفسير'}
+          {thinking ? 'جارٍ تفسير حلمك…' : IS_TEST_VERSION ? 'تفسير مجاني - نسخة تجريبية' : 'خطوة واحدة قبل التفسير'}
         </h2>
         <p className="text-white/45 text-[13px] mt-1.5 leading-relaxed">
           {thinking
             ? 'يُكتب لك تفسير كامل ومفصّل — لحظات فقط.'
+            : IS_TEST_VERSION
+            ? 'نسخة الاختبار المغلق: التفسير مجاني بدون إعلان.'
             : 'التفسير الآلي مجاني مقابل مشاهدة إعلان قصير كامل. كل تفسير يحتاج مشاهدة واحدة.'}
         </p>
       </header>
@@ -289,7 +303,7 @@ export default function Watch() {
               يُفسَّر حلمك الآن — التفسير الكامل يظهر بعد لحظات.
             </p>
             <div className="mt-3 flex items-center gap-1.5 text-[11px] text-primary/70">
-              <Sparkles size={12} /> تم تأكيد مشاهدة الإعلان
+              <Sparkles size={12} /> {IS_TEST_VERSION ? 'نسخة تجريبية مجانية' : 'تم تأكيد مشاهدة الإعلان'}
             </div>
           </div>
         ) : blocked ? (
@@ -321,10 +335,11 @@ export default function Watch() {
             <div className="w-14 h-14 mx-auto rounded-full bg-primary/10 border border-primary/25 grid place-items-center">
               <Megaphone size={22} className="text-primary" />
             </div>
-            <h3 className="font-display text-xl text-white/95 mt-3">{GATE_MSG}</h3>
+            <h3 className="font-display text-xl text-white/95 mt-3">{IS_TEST_VERSION ? 'فسّر حلمك مجاناً' : GATE_MSG}</h3>
             <p className="text-[12.5px] text-white/45 mt-2 leading-relaxed">
-              إعلان قصير واحد يفتح لك تفسيراً كاملاً ومفصّلاً لحلمك. إن أغلقته قبل نهايته لن يُفسَّر
-              الحلم، وتحتاج مشاهدته من جديد.
+              {IS_TEST_VERSION
+                ? 'اضغط الزر وسيصلك التفسير الكامل فوراً، بدون إعلان في النسخة التجريبية.'
+                : 'إعلان قصير واحد يفتح لك تفسيراً كاملاً ومفصّلاً لحلمك. إن أغلقته قبل نهايته لن يُفسَّر الحلم، وتحتاج مشاهدته من جديد.'}
             </p>
 
             {error && (
@@ -344,7 +359,7 @@ export default function Watch() {
                 </>
               ) : (
                 <>
-                  <PlayCircle size={20} /> شاهد الإعلان وفسّر حلمي
+                  <PlayCircle size={20} /> {IS_TEST_VERSION ? 'فسّر حلمي مجاناً' : 'شاهد الإعلان وفسّر حلمي'}
                 </>
               )}
             </button>
@@ -359,7 +374,7 @@ export default function Watch() {
             )}
 
             <p className="mt-3 inline-flex items-center justify-center gap-1.5 text-[11px] text-white/30">
-              <ShieldCheck size={12} /> لا يُفسَّر الحلم قبل اكتمال الإعلان
+              <ShieldCheck size={12} /> {IS_TEST_VERSION ? 'نسخة الاختبار المغلق - مجاني' : 'لا يُفسَّر الحلم قبل اكتمال الإعلان'}
             </p>
           </div>
         )}
@@ -373,8 +388,9 @@ export default function Watch() {
 
       <p className="text-[11px] text-white/30 leading-relaxed flex items-start gap-1.5">
         <Info size={12} className="mt-0.5 shrink-0" />
-        كل تفسير آلي يحتاج مشاهدة إعلان واحدة. محاولة استخدام مشاهدة واحدة لتفسيرين مرفوضة، وسيُطلب
-        منك مشاهدة الإعلان مرة أخرى.
+        {IS_TEST_VERSION
+          ? 'نسخة الاختبار المغلق: التفسير مجاني بدون إعلان.'
+          : 'كل تفسير آلي يحتاج مشاهدة إعلان واحدة. محاولة استخدام مشاهدة واحدة لتفسيرين مرفوضة، وسيُطلب منك مشاهدة الإعلان مرة أخرى.'}
       </p>
 
       <p className="text-[11px] leading-relaxed text-white/28 text-center">{LEGAL_NOTE}</p>
