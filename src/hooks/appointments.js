@@ -5,6 +5,12 @@ export function makeAppointmentId() {
   return 'apt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 }
 
+function payError() {
+  const e = new Error('PAYMENT_NOT_CONFIRMED')
+  e.say = 'لا يمكن بدء الموعد قبل تأكيد استلام الدفع.'
+  return e
+}
+
 export async function createAppointment({
   userId,
   dreamer,
@@ -52,6 +58,7 @@ export async function createAppointment({
 }
 
 export async function enterRoom(appt, byName) {
+  if (appt.paymentStatus !== 'paid') throw payError()
   const at = new Date().toISOString()
   await db.updateShared(
     APPOINTMENTS,
@@ -83,12 +90,14 @@ export async function sendRoomMessage(appt, from, text) {
 
 export async function cancelAppointment(appt) {
   let percent = 0
-  if (appt.status === 'waiting') percent = 100
-  else if (appt.status === 'in_progress') {
-    const mins = appt.startedAt
-      ? (Date.now() - new Date(appt.startedAt).getTime()) / 60000
-      : 0
-    percent = mins < REFUND_WINDOW_MINUTES ? 50 : 0
+  if (appt.paymentStatus === 'paid') {
+    if (appt.status === 'waiting') percent = 100
+    else if (appt.status === 'in_progress') {
+      const mins = appt.startedAt
+        ? (Date.now() - new Date(appt.startedAt).getTime()) / 60000
+        : 0
+      percent = mins < REFUND_WINDOW_MINUTES ? 50 : 0
+    }
   }
 
   const price = Number(appt.price) || 0
@@ -111,6 +120,7 @@ export async function cancelAppointment(appt) {
 }
 
 export async function closeAppointment(appt, summary, byName) {
+  if (appt.paymentStatus !== 'paid') throw payError()
   const clean = String(summary || '').trim()
   await db.updateShared(
     APPOINTMENTS,
@@ -131,6 +141,12 @@ export async function switchToMessage(appt) {
 
 export async function confirmAppointmentPayment(appt) {
   if (appt.paymentStatus === 'paid') return
+  await db.updateShared(
+    APPOINTMENTS,
+    appt.id,
+    { paymentStatus: 'paid', paidAt: new Date().toISOString() },
+    { groupId: GROUP },
+  )
   await db.insertShared(EARNINGS, {
     type: 'iban',
     amount: Math.round((Number(appt.price) || 0) * 0.95 * 100) / 100,
@@ -140,12 +156,6 @@ export async function confirmAppointmentPayment(appt) {
     note: 'موعد مباشر #' + (appt.number || ''),
     at: new Date().toISOString(),
   })
-  await db.updateShared(
-    APPOINTMENTS,
-    appt.id,
-    { paymentStatus: 'paid', paidAt: new Date().toISOString() },
-    { groupId: GROUP },
-  )
 }
 
 export async function markRefunded(appt) {
