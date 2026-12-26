@@ -614,6 +614,7 @@ export default function Interpreter() {
                         <td className="py-2.5 px-1 text-white/60 truncate max-w-[160px]">
                           {e.dreamer || '—'}
                         </td>
+                        <td><button onClick={()=>db.deleteShared(EARNINGS,e.id,{groupId:GROUP})} className="text-red-300">حذف</button></td>
                       </tr>
                     ))}
                   </tbody>
