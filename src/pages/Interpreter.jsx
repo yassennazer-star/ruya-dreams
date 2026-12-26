@@ -614,7 +614,7 @@ export default function Interpreter() {
                         <td className="py-2.5 px-1 text-white/60 truncate max-w-[160px]">
                           {e.dreamer || '—'}
                         </td>
-                        <td><button onClick={()=>db.deleteShared(EARNINGS,e.id,{groupId:GROUP})} className="text-red-300">حذف</button></td>
+                        <td><button onClick={async()=>{try{await db.deleteShared(EARNINGS,e.id,{groupId:GROUP});alert('انحذف')}catch(err){alert(err?.say||err?.message||'خطأ')}}} className="text-red-300">حذف</button></td>
                       </tr>
                     ))}
                   </tbody>
