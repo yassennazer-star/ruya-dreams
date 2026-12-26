@@ -113,7 +113,7 @@ export default function Interpreter() {
         currency: a.currency || DEFAULT_PRICING.currency,
         dreamer: a.dreamer || '',
       }))
-    return [...payments, ...views, ...rooms].sort(
+        return [...payments, ...views].sort(
       (a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime(),
     )
   }, [earnings, adViews, appointments])
