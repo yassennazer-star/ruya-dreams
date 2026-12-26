@@ -256,7 +256,13 @@ export default function LiveChat() {
                   {appt.marital || 'حالة غير محددة'}
                 </p>
               </div>
-
+              {appt.paymentStatus !== 'paid' && (
+                <p className="mt-4 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-2.5 text-[12.5px] text-amber-200 leading-relaxed">
+                  {isOwner
+                    ? '⚠️ لم يتم تأكيد استلام الدفع بعد — اضغط «تأكيد استلام الدفع» أولاً، وبعدها تقدر تدخل الغرفة.'
+                    : '⏳ بانتظار تأكيد استلام الدفع — سيبدأ موعدك فور تأكيد الدفع ودخول المفسر.'}
+                </p>
+              )}
               {isOwner && (
                 <button
                   onClick={() => act('enter', () => enterRoom(appt, user?.displayName || 'المفسر'))}
