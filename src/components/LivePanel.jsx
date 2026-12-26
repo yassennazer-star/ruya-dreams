@@ -85,7 +85,6 @@ export default function LivePanel({ onToast }) {
   const closed = rows.filter((a) => a.status === 'closed')
   const dropped = rows.filter((a) => a.status === 'cancelled' || a.status === 'refunded')
 
-  // تنبيه صوتي عند وصول موعد جديد
   useEffect(() => {
     const ids = waiting.map((a) => a.id)
     if (known.current === null) {
@@ -108,11 +107,12 @@ export default function LivePanel({ onToast }) {
     })
   }
 
-  const pendingTotal = [...waiting, ...active].reduce(
-    (s, a) => s + (Number(a.price) || 0),
-    0,
-  )
-  const doneTotal = closed.reduce((s, a) => s + (Number(a.price) || 0), 0)
+  const pendingTotal = [...waiting, ...active]
+    .filter((a) => a.paymentStatus === 'paid')
+    .reduce((s, a) => s + (Number(a.price) || 0), 0)
+  const doneTotal = closed
+    .filter((a) => a.paymentStatus === 'paid')
+    .reduce((s, a) => s + (Number(a.price) || 0), 0)
   const refundOwed = rows
     .filter((a) => Number(a.refundPercent) > 0 && a.refundStatus !== 'done')
     .reduce((s, a) => s + (Number(a.refundAmount) || 0), 0)
@@ -146,7 +146,7 @@ export default function LivePanel({ onToast }) {
               <CheckCheck size={11} /> الدفع مؤكد
             </span>
           ) : (
-            <span className="text-[10.5px] text-white/35">الدفع غير مؤكد</span>
+            <span className="text-[10.5px] text-red-200/80">الدفع غير مؤكد</span>
           )}
         </div>
 
@@ -158,7 +158,11 @@ export default function LivePanel({ onToast }) {
               appt.status === 'waiting' ? 'btn-purple' : 'btn-ghost',
             ].join(' ')}
           >
-            {appt.status === 'waiting' ? 'دخول الغرفة' : 'متابعة الغرفة'}
+            {appt.status === 'waiting'
+              ? appt.paymentStatus === 'paid'
+                ? 'دخول الغرفة'
+                : 'فتح الموعد لتأكيد الدفع'
+              : 'متابعة الغرفة'}
           </button>
         )}
         {appt.status === 'closed' && (
@@ -330,7 +334,7 @@ export default function LivePanel({ onToast }) {
 
       <p className="text-[11px] text-white/28 leading-relaxed">
         كل موعد جديد يظهر هنا فوراً مع صوت تنبيه. لا يوجد رصيد داخل التطبيق: المبالغ تُحوَّل إليك
-        مباشرة، وهذه اللوحة تسجّل ما هو معلّق وما اكتمل.
+        مباشرة، وهذه اللوحة تسجّل ما هو معلّق وما اكتمل بعد تأكيد الدفع فقط.
       </p>
     </div>
   )
